@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module 1｜資料整理與分析 (飯店旅宿業)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* Custom Scrollbar for Chat */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-full-width { width: 100% !important; max-width: none !important; }
+            body { background-color: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-slate-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons (Inline SVGs to replace lucide-react dependency) ---
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+
+        const Icons = {
+            BarChart3: (props) => <IconBase {...props}><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></IconBase>,
+            FileText: (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></IconBase>,
+            AlertTriangle: (props) => <IconBase {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></IconBase>,
+            TrendingUp: (props) => <IconBase {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></IconBase>,
+            Presentation: (props) => <IconBase {...props}><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></IconBase>,
+            Upload: (props) => <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></IconBase>,
+            Clipboard: (props) => <IconBase {...props}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></IconBase>,
+            Play: (props) => <IconBase {...props}><polygon points="5 3 19 12 5 21 5 3"/></IconBase>,
+            Shield: (props) => <IconBase {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></IconBase>,
+            ShieldAlert: (props) => <IconBase {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></IconBase>,
+            CheckCircle2: (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>,
+            ArrowRight: (props) => <IconBase {...props}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></IconBase>,
+            RefreshCw: (props) => <IconBase {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconBase>,
+            Clock: (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></IconBase>,
+            Download: (props) => <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></IconBase>,
+            Copy: (props) => <IconBase {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconBase>,
+            ImageIcon: (props) => <IconBase {...props}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></IconBase>,
+            FileType: (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13v-1h6v1"/><path d="M12 12v6"/><path d="M11 18h2"/></IconBase>,
+            X: (props) => <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 18 18"/></IconBase>,
+            Printer: (props) => <IconBase {...props}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></IconBase>,
+            MessageSquare: (props) => <IconBase {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></IconBase>,
+            Mail: (props) => <IconBase {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></IconBase>,
+            Send: (props) => <IconBase {...props}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></IconBase>,
+            Sparkles: (props) => <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></IconBase>,
+            Bot: (props) => <IconBase {...props}><rect width="18" height="10" x="3" y="11" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></IconBase>,
+            Minimize2: (props) => <IconBase {...props}><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/></IconBase>,
+            Check: (props) => <IconBase {...props}><polyline points="20 6 9 17 4 12"/></IconBase>,
+            BarChart: (props) => <IconBase {...props}><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></IconBase>,
+            LineChart: (props) => <IconBase {...props}><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></IconBase>,
+            PieChart: (props) => <IconBase {...props}><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></IconBase>
+        };
+
+        // --- Helper Functions & Constants ---
+
+        const DEMO_DATASETS = {
+            demo1: {
+                name: "Demo 1: 每日住房與營收 (財務)",
+                type: "csv",
+                data: "日期,住房率(%),平均房價(TWD),營收(TWD),訂房來源\n2023-10-01,85,3200,272000,OTA\n2023-10-02,88,3300,290400,官網\n2023-10-03,72,3000,216000,團體\n2023-10-04,65,2900,188500,OTA\n2023-10-05,92,3500,322000,官網\n2023-10-06,98,4200,411600,官網\n2023-10-07,99,4500,445500,OTA\n2023-10-08,45,2800,126000,OTA\n2023-10-09,70,3100,217000,團體"
+            },
+            demo2: {
+                name: "Demo 2: 活動報名與出席 (行銷)",
+                type: "csv",
+                data: "活動名稱,日期,報名人數,出席人數,滿意度(1-5),負責人\n秋季賞月,2023-09-15,50,45,4.8,Amy\n品酒大會,2023-09-20,30,12,3.5,John\n親子手作,2023-09-25,20,20,5.0,Amy\n爵士之夜,2023-09-28,80,75,4.9,Ken\n戶外瑜珈,2023-10-01,25,0,0.0,John\n在地導覽,2023-10-05,15,14,4.7,Amy"
+            },
+            demo3: {
+                name: "Demo 3: 客訴案件 (客服)",
+                type: "csv",
+                data: "案件ID,日期,分類,處理時長(小時),滿意度回訪,處理人員\nC001,2023-10-01,清潔問題,2,滿意,Winnie\nC002,2023-10-02,設備故障,24,不滿意,Tom\nC003,2023-10-02,隔音問題,1,普通,Winnie\nC004,2023-10-03,服務態度,48,極不滿意,Tom\nC005,2023-10-04,清潔問題,1.5,滿意,Winnie"
+            }
+        };
+
+        const KPI_OPTIONS = [
+            "住房率", "平均房價(ADR)", "RevPAR", "訂房來源占比", 
+            "取消率", "客訴數", "回覆時效", "活動出席率", "滿意度", "營收達成率"
+        ];
+
+        // Simple CSV Parser
+        const parseCSV = (text) => {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return null;
+            const headers = lines[0].split(',').map(h => h.trim());
+            const rows = lines.slice(1).map(line => {
+                const values = line.split(',');
+                const row = {};
+                headers.forEach((h, i) => {
+                    row[h] = values[i] ? values[i].trim() : '';
+                });
+                return row;
+            });
+            return { headers, rows };
+        };
+
+        // Data Aggregation
+        const aggregateData = (headers, rows) => {
+            const summary = {
+                total_rows: rows.length,
+                columns: {},
+                sample_rows: rows.slice(0, 5) // Send top 5 rows only
+            };
+
+            headers.forEach(header => {
+                const values = rows.map(r => r[header]);
+                const isNumber = values.every(v => !isNaN(parseFloat(v)) || v === '');
+                
+                if (isNumber) {
+                    const validNumbers = values.map(v => parseFloat(v)).filter(v => !isNaN(v));
+                    const sum = validNumbers.reduce((a, b) => a + b, 0);
+                    const avg = validNumbers.length ? (sum / validNumbers.length).toFixed(2) : 0;
+                    summary.columns[header] = { type: 'numeric', sum, avg, min: Math.min(...validNumbers), max: Math.max(...validNumbers) };
+                } else {
+                    const counts = {};
+                    values.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+                    const top5 = Object.entries(counts)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 5)
+                        .map(([k, v]) => `${k}(${v})`);
+                    summary.columns[header] = { type: 'text', top_values: top5 };
+                }
+            });
+
+            return summary;
+        };
+
+        const copyToClipboard = (text) => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Unable to copy', err);
+            }
+            document.body.removeChild(textArea);
+        };
+
+        const formatBold = (text) => {
+            if (!text) return null;
+            const parts = text.split(/(\*\*.*?\*\*)/g);
+            return parts.map((part, index) => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                    const content = part.slice(2, -2);
+                    return <strong key={index} className="font-bold text-indigo-700 bg-indigo-50 px-1 rounded mx-0.5 border-b-2 border-indigo-100">{content}</strong>;
+                }
+                return part;
+            });
+        };
+
+        const RichTextRenderer = ({ text }) => {
+            if (!text) return null;
+
+            const lines = text.split('\n');
+            const elements = [];
+            let tableBuffer = [];
+            let inTable = false;
+
+            const flushTable = () => {
+                if (tableBuffer.length === 0) return;
+                
+                const headerRow = tableBuffer[0];
+                const separatorRow = tableBuffer.length > 1 ? tableBuffer[1] : null;
+                const bodyRows = tableBuffer.length > 2 ? tableBuffer.slice(2) : [];
+
+                if (separatorRow && separatorRow.includes('---')) {
+                    const headers = headerRow.split('|').map(c => c.trim()).filter((c, i, arr) => {
+                        if (i === 0 && c === '') return false;
+                        if (i === arr.length - 1 && c === '') return false;
+                        return true;
+                    });
+                    
+                    elements.push(
+                        <div key={`table-${elements.length}`} className="overflow-x-auto my-3 border border-slate-200 rounded-lg shadow-sm">
+                        <table className="min-w-full text-sm border-collapse">
+                            <thead className="bg-slate-100">
+                            <tr>
+                                {headers.map((h, i) => (
+                                <th key={i} className="border-b border-slate-200 px-4 py-2 text-left font-bold text-slate-700 whitespace-nowrap">
+                                    {formatBold(h)}
+                                </th>
+                                ))}
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {bodyRows.map((row, i) => {
+                                const cells = row.split('|').map(c => c.trim()).filter((c, idx, arr) => {
+                                    if (idx === 0 && c === '') return false;
+                                    if (idx === arr.length - 1 && c === '') return false;
+                                    return true;
+                                });
+                                if (cells.length === 0) return null;
+                                return (
+                                <tr key={i} className={`hover:bg-blue-50 ${i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
+                                    {cells.map((c, j) => (
+                                    <td key={j} className="border-b border-slate-200 px-4 py-2 text-slate-600">
+                                        {formatBold(c)}
+                                    </td>
+                                    ))}
+                                </tr>
+                                );
+                            })}
+                            </tbody>
+                        </table>
+                        </div>
+                    );
+                } else {
+                    tableBuffer.forEach((line, idx) => {
+                        elements.push(<div key={`p-buf-${elements.length}-${idx}`} className="mb-1 min-h-[1em]">{formatBold(line)}</div>);
+                    });
+                }
+                tableBuffer = [];
+                inTable = false;
+            };
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.startsWith('|') && line.includes('|', 1)) {
+                    inTable = true;
+                    tableBuffer.push(line);
+                } else {
+                    if (inTable) {
+                        flushTable();
+                    }
+                    if (lines[i]) { 
+                        elements.push(<div key={`text-${elements.length}`} className="mb-2 min-h-[1em] leading-relaxed">{formatBold(lines[i])}</div>); 
+                    } else {
+                        elements.push(<div key={`br-${elements.length}`} className="h-2"></div>);
+                    }
+                }
+            }
+            if (inTable) flushTable();
+
+            return <div className="text-sm">{elements}</div>;
+        };
+
+        const ChatMessageItem = ({ msg }) => {
+            const [copied, setCopied] = useState(false);
+
+            const handleCopy = () => {
+                copyToClipboard(msg.text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            };
+
+            return (
+                <div className={`flex w-full mb-4 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`relative group max-w-[90%] p-3 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap ${
+                    msg.role === 'user' 
+                    ? 'bg-blue-600 text-white rounded-br-none' 
+                    : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                }`}>
+                    {msg.role === 'user' ? msg.text : <RichTextRenderer text={msg.text} />}
+                    
+                    {msg.role === 'model' && (
+                    <div className="mt-2 flex justify-end">
+                        <button 
+                        onClick={handleCopy}
+                        className="flex items-center space-x-1 text-xs text-slate-400 hover:text-blue-600 transition-colors bg-slate-50 px-2 py-1 rounded border border-slate-100 hover:border-blue-200"
+                        title="複製內容"
+                        >
+                        {copied ? <Icons.Check size={12} className="text-green-500" /> : <Icons.Copy size={12} />}
+                        <span className={copied ? "text-green-600" : ""}>{copied ? '已複製' : '複製'}</span>
+                        </button>
+                    </div>
+                    )}
+                </div>
+                </div>
+            );
+        };
+
+        const ChartGenerator = ({ data, xKey, yKey, type = 'bar', title, description, isAiExtracted = false }) => {
+            const chartRef = useRef(null);
+            const [copied, setCopied] = useState(false);
+
+            if (!data || data.length === 0 || !xKey || !yKey) return <div className="text-center text-gray-400 p-4">無法生成圖表：資料不足</div>;
+
+            const chartData = data.map(d => ({
+                x: d[xKey] || d.label,
+                y: parseFloat(d[yKey] || d.value) || 0
+            })).filter(d => !isNaN(d.y));
+
+            if (chartData.length === 0) return <div className="text-center text-gray-400 p-4">無法生成圖表：無有效數值</div>;
+
+            const width = 600;
+            const height = 300;
+            const padding = 40;
+            
+            const pieColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#6366f1'];
+
+            const renderChart = () => {
+                if (type === 'pie') {
+                    const total = chartData.reduce((acc, cur) => acc + cur.y, 0);
+                    let startAngle = 0;
+                    const radius = Math.min(width, height) / 2 - padding;
+                    const centerX = width / 2;
+                    const centerY = height / 2;
+
+                    return chartData.map((d, i) => {
+                        const sliceAngle = (d.y / total) * 2 * Math.PI;
+                        const endAngle = startAngle + sliceAngle;
+                        
+                        const x1 = centerX + radius * Math.cos(startAngle);
+                        const y1 = centerY + radius * Math.sin(startAngle);
+                        const x2 = centerX + radius * Math.cos(endAngle);
+                        const y2 = centerY + radius * Math.sin(endAngle);
+                        
+                        const largeArcFlag = sliceAngle > Math.PI ? 1 : 0;
+                        
+                        const pathData = [
+                            `M ${centerX} ${centerY}`,
+                            `L ${x1} ${y1}`,
+                            `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+                            `Z`
+                        ].join(' ');
+
+                        const currentStart = startAngle;
+                        startAngle = endAngle;
+                        
+                        const midAngle = currentStart + sliceAngle / 2;
+                        const textRadius = radius * 0.7;
+                        const textX = centerX + textRadius * Math.cos(midAngle);
+                        const textY = centerY + textRadius * Math.sin(midAngle);
+
+                        return (
+                            <g key={i}>
+                                <path d={pathData} fill={pieColors[i % pieColors.length]} stroke="white" strokeWidth="2" />
+                                {sliceAngle > 0.2 && (
+                                <text x={textX} y={textY} textAnchor="middle" fill="white" fontSize="10" fontWeight="bold">
+                                    {Math.round((d.y/total)*100)}%
+                                </text>
+                                )}
+                            </g>
+                        );
+                    });
+                }
+
+                const chartWidth = width - padding * 2;
+                const chartHeight = height - padding * 2;
+                const maxY = Math.max(...chartData.map(d => d.y));
+                const minY = 0;
+                
+                const getX = (index) => padding + (index * (chartWidth / chartData.length)) + (chartWidth / chartData.length) / 2;
+                const getY = (value) => height - padding - ((value - minY) / (maxY - minY)) * chartHeight;
+
+                if (type === 'line') {
+                    const points = chartData.map((d, i) => `${getX(i)},${getY(d.y)}`).join(' ');
+                    return (
+                        <React.Fragment>
+                            <polyline points={points} fill="none" stroke="#2563eb" strokeWidth="3" />
+                            {chartData.map((d, i) => (
+                                <circle key={i} cx={getX(i)} cy={getY(d.y)} r="4" fill="#fff" stroke="#2563eb" strokeWidth="2" />
+                            ))}
+                        </React.Fragment>
+                    );
+                }
+                
+                const barWidth = (chartWidth / chartData.length) * 0.6;
+                return chartData.map((d, i) => (
+                    <rect 
+                        key={i} 
+                        x={getX(i) - barWidth / 2} 
+                        y={getY(d.y)} 
+                        width={barWidth} 
+                        height={height - padding - getY(d.y)} 
+                        fill="#3b82f6" 
+                        rx="2"
+                    />
+                ));
+            };
+
+            const renderLegend = () => {
+                if (type !== 'pie') return null;
+                return (
+                    <div className="flex flex-wrap justify-center gap-4 mt-2">
+                        {chartData.map((d, i) => (
+                            <div key={i} className="flex items-center text-xs text-slate-600">
+                                <div className="w-3 h-3 rounded-full mr-1" style={{ backgroundColor: pieColors[i % pieColors.length] }}></div>
+                                {d.x}: {d.y}
+                            </div>
+                        ))}
+                    </div>
+                );
+            };
+
+            const renderAxes = () => {
+                if (type === 'pie') return null;
+                const chartWidth = width - padding * 2;
+                const chartHeight = height - padding * 2;
+                const maxY = Math.max(...chartData.map(d => d.y));
+                const minY = 0;
+
+                return (
+                    <React.Fragment>
+                        {[0, 0.25, 0.5, 0.75, 1].map((t, i) => {
+                            const y = height - padding - (t * chartHeight);
+                            return (
+                                <g key={i}>
+                                    <line x1={padding} y1={y} x2={width - padding} y2={y} stroke="#e2e8f0" strokeDasharray="4" />
+                                    <text x={padding - 5} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
+                                        {Math.round(minY + t * (maxY - minY))}
+                                    </text>
+                                </g>
+                            );
+                        })}
+                        <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#64748b" />
+                        <line x1={padding} y1={padding} x2={padding} y2={height - padding} stroke="#64748b" />
+                        
+                        {chartData.map((d, i) => {
+                            const getX = (index) => padding + (index * (chartWidth / chartData.length)) + (chartWidth / chartData.length) / 2;
+                            return (
+                                <text 
+                                    key={i} 
+                                    x={getX(i)} 
+                                    y={height - padding + 15} 
+                                    textAnchor="middle" 
+                                    fontSize="10" 
+                                    fill="#64748b"
+                                >
+                                    {d.x.toString().length > 8 ? d.x.toString().substring(0,6)+'...' : d.x}
+                                </text>
+                            );
+                        })}
+                    </React.Fragment>
+                );
+            };
+
+            const downloadImage = () => {
+                const svg = chartRef.current;
+                const svgData = new XMLSerializer().serializeToString(svg);
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height + (type === 'pie' ? 50 : 0);
+                const ctx = canvas.getContext("2d");
+                const img = new Image();
+                img.setAttribute("src", "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData))));
+                img.onload = () => {
+                    ctx.fillStyle = "white";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    const url = canvas.toDataURL("image/png");
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${title || 'chart'}.png`;
+                    a.click();
+                };
+            };
+
+            const copyImage = () => {
+                const svg = chartRef.current;
+                const svgData = new XMLSerializer().serializeToString(svg);
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height + (type === 'pie' ? 50 : 0);
+                const ctx = canvas.getContext("2d");
+                const img = new Image();
+                img.setAttribute("src", "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData))));
+                img.onload = () => {
+                    ctx.fillStyle = "white";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                    canvas.toBlob(blob => {
+                        try {
+                            navigator.clipboard.write([
+                                new ClipboardItem({ 'image/png': blob })
+                            ]);
+                            setCopied(true);
+                            setTimeout(() => setCopied(false), 2000);
+                        } catch (err) {
+                            alert("瀏覽器不支援直接複製圖片，請使用下載功能。");
+                        }
+                    });
+                };
+            };
+
+            return (
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6">
+                    <div className="flex justify-between items-center mb-4">
+                        <div>
+                        <h4 className="font-bold text-slate-700">{title}</h4>
+                        {isAiExtracted && (
+                            <span className="text-xs text-orange-500 bg-orange-50 px-2 py-0.5 rounded flex items-center mt-1 w-fit">
+                            <Icons.Sparkles size={10} className="mr-1" /> 數據由 AI 從文件中提取
+                            </span>
+                        )}
+                        </div>
+                        <div className="flex space-x-2">
+                            <button onClick={copyImage} className="p-1.5 hover:bg-slate-100 rounded text-slate-500 hover:text-blue-600 transition" title="複製圖表">
+                                {copied ? <Icons.Check size={16} className="text-green-500" /> : <Icons.Copy size={16} />}
+                            </button>
+                            <button onClick={downloadImage} className="p-1.5 hover:bg-slate-100 rounded text-slate-500 hover:text-blue-600 transition" title="下載 PNG">
+                                <Icons.Download size={16} />
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div className="overflow-x-auto flex justify-center">
+                        <svg ref={chartRef} width={width} height={height} className="max-w-full">
+                            {renderAxes()}
+                            {renderChart()}
+                        </svg>
+                    </div>
+                    {renderLegend()}
+                    
+                    {description && (
+                        <div className="mt-4 p-3 bg-slate-50 text-sm text-slate-600 rounded-lg border border-slate-100 italic">
+                            <span className="font-bold not-italic mr-1">💡 洞察：</span>
+                            {description}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const DataAnalysisModule = () => {
+            const [mode, setMode] = useState('teach'); 
+            const [step, setStep] = useState(1);
+            const [apiKey, setApiKey] = useState('');
+            
+            const [inputType, setInputType] = useState('text');
+            const [rawText, setRawText] = useState('');
+            
+            const [uploadedFile, setUploadedFile] = useState(null);
+            
+            const [parsedData, setParsedData] = useState(null);
+            const [aggregation, setAggregation] = useState(null);
+            
+            const [department, setDepartment] = useState('財務部');
+            const [reportTopic, setReportTopic] = useState('本週營運數據檢查');
+            const [dateRange, setDateRange] = useState({ start: '', end: '' });
+            const [selectedKpis, setSelectedKpis] = useState([]);
+            const [tone, setTone] = useState('專業客觀');
+            const [privacyMode, setPrivacyMode] = useState(true);
+            
+            const [isAnalyzing, setIsAnalyzing] = useState(false);
+            const [result, setResult] = useState(null);
+            const [error, setError] = useState(null);
+
+            const [isChatOpen, setIsChatOpen] = useState(false);
+            const [chatMessages, setChatMessages] = useState([
+                { role: 'model', text: '你好！我是你的 AI數據洞察顧問。看完報告後，有什麼想深入了解的嗎？' }
+            ]);
+            const [userQuestion, setUserQuestion] = useState('');
+            const [isAsking, setIsAsking] = useState(false);
+            const chatEndRef = useRef(null);
+
+            const [emailDraft, setEmailDraft] = useState('');
+            const [isDraftingEmail, setIsDraftingEmail] = useState(false);
+            const [showEmailModal, setShowEmailModal] = useState(false);
+
+            const [chartConfig, setChartConfig] = useState({ x: '', y: '', type: 'bar' });
+            const [selectedChartIndex, setSelectedChartIndex] = useState(0); 
+
+            const [seconds, setSeconds] = useState(0);
+            const timerRef = useRef(null);
+            const fileInputRef = useRef(null);
+            
+            useEffect(() => {
+                chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [chatMessages, isChatOpen]);
+
+            useEffect(() => {
+                if (mode === 'teach') {
+                    timerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
+                } else {
+                    clearInterval(timerRef.current);
+                    setSeconds(0);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [mode]);
+
+            useEffect(() => {
+                if (parsedData && parsedData.headers) {
+                    const xCandidate = parsedData.headers.find(h => /日期|時間|date|time|name|名稱|月份/i.test(h)) || parsedData.headers[0];
+                    const yCandidate = parsedData.headers.find(h => /營收|人數|金額|rate|count|price|amount|數/i.test(h)) || parsedData.headers[1];
+                    setChartConfig({ x: xCandidate, y: yCandidate, type: 'bar' });
+                }
+            }, [parsedData]);
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const fileType = file.type;
+                const reader = new FileReader();
+
+                setParsedData(null);
+                setAggregation(null);
+                setRawText('');
+
+                if (fileType === 'text/csv' || file.name.endsWith('.csv')) {
+                    reader.onload = (e) => {
+                        const text = e.target.result;
+                        setRawText(text);
+                        setUploadedFile({ name: file.name, type: 'csv', content: text });
+                        handleParseCSV(text);
+                    };
+                    reader.readAsText(file);
+                } else if (fileType === 'application/pdf') {
+                    reader.onload = (e) => {
+                        const base64 = e.target.result.split(',')[1];
+                        setUploadedFile({ name: file.name, type: 'pdf', content: base64 });
+                        setStep(2);
+                    };
+                    reader.readAsDataURL(file);
+                } else if (fileType.startsWith('image/')) {
+                    reader.onload = (e) => {
+                        const base64 = e.target.result.split(',')[1];
+                        setUploadedFile({ name: file.name, type: 'image', content: base64, previewUrl: e.target.result });
+                        setStep(2);
+                    };
+                    reader.readAsDataURL(file);
+                } else if (file.name.endsWith('.xlsx')) {
+                    alert("提示：本教學模組為純前端運作，無法直接預覽 .xlsx 檔。\n\n建議您：\n1. 將 Excel 另存為 .csv 後上傳（可獲得最精準分析）\n2. 或將報表截圖上傳 .png/.jpg（使用 AI 視覺分析）\n3. 或列印成 .pdf 上傳");
+                } else {
+                    alert("支援格式：CSV, PDF, PNG, JPG");
+                }
+            };
+
+            const handleParseCSV = (textInput = rawText) => {
+                try {
+                    let processText = textInput;
+                    if (privacyMode) {
+                        processText = processText.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EMAIL_HIDDEN]');
+                        processText = processText.replace(/09\d{2}-?\d{3}-?\d{3}/g, '[PHONE_HIDDEN]');
+                    }
+
+                    const result = parseCSV(processText);
+                    if (result && result.rows.length > 0) {
+                        setParsedData(result);
+                        const agg = aggregateData(result.headers, result.rows);
+                        setAggregation(agg);
+                        if (step === 1) setStep(2);
+                    } else {
+                        alert("無法解析資料，請檢查格式是否為 CSV 或貼上的表格內容。");
+                    }
+                } catch (e) {
+                    console.error(e);
+                    alert("解析失敗");
+                }
+            };
+
+            const handleDemoLoad = (key) => {
+                const demo = DEMO_DATASETS[key];
+                setRawText(demo.data);
+                setUploadedFile({ name: demo.name, type: 'csv', content: demo.data });
+                handleParseCSV(demo.data);
+                
+                if (key === 'demo1') { setDepartment('財務部'); setSelectedKpis(['住房率', '營收達成率']); }
+                if (key === 'demo2') { setDepartment('行銷部'); setSelectedKpis(['活動出席率', '滿意度']); }
+                if (key === 'demo3') { setDepartment('客務部'); setSelectedKpis(['客訴數', '回覆時效']); }
+            };
+
+            const handleExportWord = () => {
+                if (!result) return;
+
+                const htmlContent = `
+                    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head>
+                    <meta charset="utf-8">
+                    <title>${department} - ${reportTopic}</title>
+                    <style>
+                    body { font-family: 'Microsoft JhengHei', sans-serif; line-height: 1.6; }
+                    h1 { color: #1e3a8a; font-size: 24px; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; }
+                    h2 { color: #1e40af; font-size: 18px; margin-top: 20px; background-color: #eff6ff; padding: 5px; }
+                    .highlight { color: #b91c1c; font-weight: bold; }
+                    ul { margin-bottom: 10px; }
+                    li { margin-bottom: 5px; }
+                    .box { border: 1px solid #ccc; padding: 10px; background-color: #f9f9f9; margin-bottom: 15px; }
+                    .risk-high { color: red; font-weight: bold; }
+                    .risk-medium { color: orange; font-weight: bold; }
+                    strong { color: #4338ca; } 
+                    </style>
+                    </head>
+                    <body>
+                    <h1>${department} - ${reportTopic}</h1>
+                    <p><strong>生成時間：</strong>${new Date().toLocaleString()}</p>
+                    <p><strong>語氣設定：</strong>${tone}</p>
+
+                    <h2>1. 主管摘要 (Executive Summary)</h2>
+                    <div class="box">
+                        <h3>${result.executive_summary.headline}</h3>
+                        <ul>
+                            ${result.executive_summary.key_points.map(p => `<li>${p.replace(/\*\*/g, '')}</li>`).join('')}
+                        </ul>
+                        <p><strong>關鍵數字：</strong> ${result.executive_summary.numbers_to_quote.join(', ')}</p>
+                    </div>
+
+                    <h2>2. 異常與風險偵測 (Anomalies)</h2>
+                    ${result.anomalies.map(a => `
+                    <div class="box" style="border-left: 5px solid #ef4444;">
+                        <p><strong>⚠️ ${a.issue}</strong> (<span class="${a.risk_level === 'High' ? 'risk-high' : 'risk-medium'}">${a.risk_level} Risk</span>)</p>
+                        <p><strong>證據：</strong>${a.evidence}</p>
+                        <p><strong>顧問建議：</strong>${a.suggested_action}</p>
+                    </div>
+                    `).join('')}
+
+                    <h2>3. 趨勢與下週行動 (Trends & Actions)</h2>
+                    <div class="box">
+                        <p><strong>趨勢觀察：</strong></p>
+                        <ul>
+                            ${result.trends_and_actions.trend_points.map(t => `<li>${t.replace(/\*\*/g, '')}</li>`).join('')}
+                        </ul>
+                        <p><strong>下週建議行動：</strong></p>
+                        <ul>
+                            ${result.trends_and_actions.next_week_actions.map(a => `<li>${a.replace(/\*\*/g, '')}</li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <h2>4. 簡報講稿 (Slide Script)</h2>
+                    <div class="box">
+                        <p><strong>標題：${result.slide_script.title}</strong></p>
+                        <ul>
+                            ${result.slide_script.bullets.map(b => `<li>${b.replace(/\*\*/g, '')}</li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <hr/>
+                    <p style="font-size: 10px; color: gray;">本報告由 AI 智能模組生成</p>
+                    </body>
+                    </html>
+                `;
+
+                const blob = new Blob([htmlContent], { type: 'application/vnd.ms-word' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${department}_${reportTopic}_分析報告_${new Date().toISOString().slice(0,10)}.doc`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            const generateInsights = async () => {
+                if (!apiKey) return alert("請輸入 Gemini API Key");
+                if (!aggregation && !uploadedFile) return alert("無資料可分析，請先上傳檔案或貼上資料。");
+
+                setIsAnalyzing(true);
+                setError(null);
+                setResult(null);
+                setChatMessages([
+                    { role: 'model', text: '你好！我是你的 AI數據洞察顧問。報告生成完畢，你可以隨時問我問題！' }
+                ]);
+                setEmailDraft(''); 
+                setSelectedChartIndex(0);
+
+                const systemPrompt = `
+                    你是一位【非常專業的飯店旅宿產業營運及財務顧問】。
+                    這不僅僅是一份數據分析，你需要展現如同麥肯錫 (McKinsey) 或 BCG 顧問等級的洞察力。
+                    
+                    你的角色職責：
+                    1. 協助飯店高層與部門主管進行精準的營運診斷。
+                    2. 用財務與營運的雙重邏輯來解讀數據。
+                    3. 提出的建議必須具備「可執行性 (Actionable)」與「商業價值 (Business Value)」。
+                    
+                    【當前分析主題】：
+                    使用者這次的分析主題是：「${reportTopic}」。
+                    請務必圍繞這個主題進行解讀，所有建議與洞察都應與此主題相關。
+                    
+                    【重要格式指令】：
+                    請在輸出的 JSON 內容字串中（特別是趨勢、建議行動、簡報講稿），
+                    **務必使用 Markdown 的粗體語法 (例如：**數字** 或 **關鍵字**) 來標示重點。**
+                    
+                    【數據提取與視覺化指令 (重要)】：
+                    請從數據中分析出 1~3 個最值得關注的視覺化角度（例如：營收趨勢、客源分佈、滿意度比較）。
+                    請將這些數據整理在 JSON 的 'visualizations' 陣列中。每個物件包含：
+                    - title: 圖表標題
+                    - type: 建議圖表類型 ('bar', 'line', 'pie')
+                    - data: 數據陣列 [{ label: "X軸/類別", value: 數值 }]
+                    - description: 一句簡短的專業解讀 (Insight)
+                    
+                    任務說明：
+                    請根據提供的數據（可能是表格摘要、PDF文件或圖片截圖）進行分析。
+                    請使用繁體中文。
+                    請輸出純 JSON 格式，不要包含 Markdown 標記 (\`\`\`json)。
+                `;
+
+                const userPayload = {
+                    department,
+                    topic: reportTopic,
+                    date_range: dateRange,
+                    focused_kpis: selectedKpis,
+                    tone,
+                };
+
+                const outputSchema = `
+                    {
+                        "executive_summary": {
+                            "headline": "一句話總結",
+                            "key_points": ["重點1", "重點2"],
+                            "numbers_to_quote": ["關鍵數字1"]
+                        },
+                        "anomalies": [
+                            {"issue": "異常項目", "evidence": "證據", "risk_level": "High", "suggested_action": "建議"}
+                        ],
+                        "trends_and_actions": {
+                            "trend_points": ["趨勢1"],
+                            "next_week_actions": ["行動1"]
+                        },
+                        "slide_script": {
+                            "title": "簡報標題",
+                            "bullets": ["簡報點1"]
+                        },
+                        "visualizations": [
+                            {
+                                "title": "營收趨勢分析",
+                                "type": "line",
+                                "data": [{"label": "1月", "value": 100}, {"label": "2月", "value": 120}],
+                                "description": "營收呈現穩定成長趨勢，主要受惠於..."
+                            }
+                        ]
+                    }
+                `;
+
+                let contentsParts = [];
+
+                if (uploadedFile && (uploadedFile.type === 'pdf' || uploadedFile.type === 'image')) {
+                    const mimeType = uploadedFile.type === 'pdf' ? 'application/pdf' : 'image/jpeg'; 
+                    contentsParts = [
+                        {
+                            text: `${systemPrompt}\n\nUser Analysis Request: ${JSON.stringify(userPayload)}\n\nRequired JSON Format: ${outputSchema}\n\nPlease analyze the attached file/image directly. IMPORTANT: Extract numeric data for visualizations.`
+                        },
+                        {
+                            inlineData: {
+                                mimeType: uploadedFile.type === 'pdf' ? 'application/pdf' : (uploadedFile.name.endsWith('.png') ? 'image/png' : 'image/jpeg'),
+                                data: uploadedFile.content
+                            }
+                        }
+                    ];
+                } else {
+                    contentsParts = [
+                        {
+                            text: `${systemPrompt}\n\nUser Request & Data Summary: ${JSON.stringify({ ...userPayload, data_summary: aggregation })}\n\nRequired JSON Format: ${outputSchema}`
+                        }
+                    ];
+                }
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: contentsParts }] })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.error) throw new Error(data.error.message);
+
+                    let rawContent = data.candidates[0].content.parts[0].text;
+                    rawContent = rawContent.replace(/```json/g, '').replace(/```/g, '').trim();
+                    
+                    const jsonResult = JSON.parse(rawContent);
+                    setResult(jsonResult);
+                    setStep(4);
+                    setIsChatOpen(true); 
+
+                } catch (err) {
+                    setError(err.message || "分析過程發生錯誤，請檢查 API Key 或重試。");
+                } finally {
+                    setIsAnalyzing(false);
+                }
+            };
+
+            const handleAskQuestion = async () => {
+                if (!userQuestion.trim()) return;
+                if (!apiKey) return alert("請輸入 API Key");
+
+                const currentQuestion = userQuestion;
+                setUserQuestion(''); 
+                setIsAsking(true);
+                
+                setChatMessages(prev => [...prev, { role: 'user', text: currentQuestion }]);
+
+                const contextPrompt = uploadedFile && (uploadedFile.type === 'pdf' || uploadedFile.type === 'image')
+                    ? "（上下文來自一份文件/圖片）"
+                    : `（上下文來自數據摘要：${JSON.stringify(aggregation)}）`;
+
+                const fullPrompt = `
+                    你現在是「${department}」的AI數據洞察顧問。
+                    我們目前正在討論的主題是：「${reportTopic}」。
+                    
+                    使用者在閱讀完分析報告後，提出了以下問題：
+                    「${currentQuestion}」
+                    
+                    請根據已知的數據上下文 ${contextPrompt} 以及你剛剛生成的分析報告，
+                    具體、專業地回答這個問題。
+                    
+                    **回答格式要求 (非常重要)：**
+                    1. **結構分明**：請務必使用分段 (Paragraphs) 和換行，不要輸出一大塊文字。
+                    2. **表格呈現**：如果回答涉及比較數據、清單或步驟，**請務必使用 Markdown 表格**來呈現，這非常重要。
+                    3. **重點標示**：關鍵字、數據或建議請使用 **粗體** (前後加兩個星號)標記。
+                    4. **條列式**：若有步驟或多個要點，請使用條列清單。
+                    5. 語氣：繁體中文，口語化但專業，像一位有經驗的導師。
+                `;
+
+                let contentsParts = [];
+                if (uploadedFile && (uploadedFile.type === 'pdf' || uploadedFile.type === 'image')) {
+                    contentsParts = [
+                        { text: fullPrompt },
+                        {
+                            inlineData: {
+                                mimeType: uploadedFile.type === 'pdf' ? 'application/pdf' : (uploadedFile.name.endsWith('.png') ? 'image/png' : 'image/jpeg'),
+                                data: uploadedFile.content
+                            }
+                        }
+                    ];
+                } else {
+                    contentsParts = [{ text: fullPrompt }];
+                }
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: contentsParts }] })
+                    });
+                    const data = await response.json();
+                    const answer = data.candidates[0].content.parts[0].text;
+                    
+                    setChatMessages(prev => [...prev, { role: 'model', text: answer }]);
+
+                } catch (e) {
+                    setChatMessages(prev => [...prev, { role: 'model', text: "抱歉，回答生成失敗，請檢查 API Key。" }]);
+                } finally {
+                    setIsAsking(false);
+                }
+            };
+
+            const handleDraftEmail = async () => {
+                if (!result) return;
+                setIsDraftingEmail(true);
+                setShowEmailModal(true);
+                setEmailDraft('正在撰寫郵件草稿...');
+
+                const prompt = `
+                    請根據這份分析報告中的「異常與風險偵測」項目：${JSON.stringify(result.anomalies)}
+                    以及「趨勢與下週行動」：${JSON.stringify(result.trends_and_actions)}
+                    
+                    為我撰寫一封給「${department}」主管及同仁的正式交辦/提醒信件。
+                    
+                    信件主題與目的：${reportTopic}
+                    
+                    要求：
+                    1. 主旨明確有力，並包含主題「${reportTopic}」。
+                    2. 語氣設定為「${tone}」。
+                    3. 內容要包含發現的問題點，以及具體的行動要求。
+                    4. 格式包含：[信件主旨]、[稱呼]、[內文]、[結尾]。
+                `;
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    const data = await response.json();
+                    const draft = data.candidates[0].content.parts[0].text;
+                    setEmailDraft(draft);
+                } catch (e) {
+                    setEmailDraft("信件生成失敗。");
+                } finally {
+                    setIsDraftingEmail(false);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-100 font-sans text-slate-800 pb-20 print:bg-white print:pb-0 relative">
+                    <div className="bg-slate-900 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50 no-print">
+                        <div className="flex items-center space-x-2">
+                            <div className="bg-blue-500 p-2 rounded-lg">
+                                <Icons.BarChart3 size={24} />
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold">Module 1｜資料整理與分析 (飯店旅宿業)</h1>
+                                <p className="text-xs text-slate-400">AI 數據分析實戰課程 v2.0 (Topic-Centric)</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center space-x-4">
+                            {mode === 'teach' && (
+                                <div className="flex items-center bg-slate-800 px-3 py-1 rounded-full text-sm font-mono text-yellow-400">
+                                    <Icons.Clock size={14} className="mr-2" />
+                                    {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}
+                                </div>
+                            )}
+                            <div className="flex bg-slate-800 rounded-lg p-1">
+                                <button onClick={() => setMode('teach')} className={`px-3 py-1 rounded text-sm ${mode === 'teach' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}>教學模式</button>
+                                <button onClick={() => setMode('practice')} className={`px-3 py-1 rounded text-sm ${mode === 'practice' ? 'bg-green-600 text-white' : 'text-slate-400'}`}>實作模式</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-center space-x-4 py-6 bg-slate-50 border-b no-print">
+                        {[
+                            { id: 1, label: "載入資料" },
+                            { id: 2, label: "設定目標" },
+                            { id: 3, label: "AI 分析" },
+                            { id: 4, label: "成果產出" }
+                        ].map((s) => (
+                            <div key={s.id} className={`flex items-center space-x-2 ${step === s.id ? 'text-blue-600 font-bold' : 'text-gray-400'}`}>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center border-2 ${step === s.id ? 'border-blue-600 bg-blue-50' : step > s.id ? 'border-green-500 bg-green-50 text-green-600' : 'border-gray-300'}`}>
+                                    {step > s.id ? <Icons.CheckCircle2 size={16} /> : s.id}
+                                </div>
+                                <span>{s.label}</span>
+                                {s.id < 4 && <div className="w-8 h-px bg-gray-300" />}
+                            </div>
+                        ))}
+                    </div>
+
+                    <main className="max-w-5xl mx-auto px-4 print-full-width pb-10">
+                        {step === 1 && (
+                            <div className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="text-center space-y-2">
+                                    <h2 className="text-2xl font-bold text-slate-800">步驟 1：載入您的數據</h2>
+                                    <p className="text-slate-500">支援 CSV、PDF 或 圖片檔（PNG/JPG）。</p>
+                                </div>
+                                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 my-4 flex items-start space-x-3 text-sm text-yellow-800 no-print">
+                                    <Icons.ShieldAlert className="flex-shrink-0 mt-0.5" size={16} />
+                                    <div>
+                                        <p className="font-bold">隱私保護與合規提示</p>
+                                        <ul className="list-disc ml-4 mt-1 space-y-1">
+                                            <li>請避免上傳含有真實姓名、身分證號、個人電話的原始名單。</li>
+                                            <li>本工具為純前端運作，API Key 僅在您的瀏覽器端使用，不會傳送至我們的伺服器。</li>
+                                            <li>目前「隱私遮罩模式」已{privacyMode ? <span className="text-green-600 font-bold">開啟</span> : <span className="text-red-600 font-bold">關閉</span>}，會自動過濾純文字 CSV 中的 Email 與電話。</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                                        <div className="flex space-x-2 mb-4 border-b">
+                                            <button onClick={() => setInputType('text')} className={`px-4 py-2 border-b-2 font-medium transition ${inputType === 'text' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'}`}>貼上文字 (CSV)</button>
+                                            <button onClick={() => setInputType('file')} className={`px-4 py-2 border-b-2 font-medium transition ${inputType === 'file' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500'}`}>上傳檔案</button>
+                                        </div>
+                                        {inputType === 'text' && (
+                                            <>
+                                                <textarea className="w-full h-48 p-4 border rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none resize-none bg-slate-50" placeholder="請在此貼上 Excel 內容 (Ctrl+V)...&#10;範例：&#10;日期, 營收, 人數&#10;2023-01-01, 10000, 50" value={rawText} onChange={(e) => { setRawText(e.target.value); setUploadedFile(null); }} />
+                                                <div className="mt-4 flex items-center justify-between">
+                                                    <div className="flex items-center space-x-2">
+                                                        <input type="checkbox" id="privacy" checked={privacyMode} onChange={(e) => setPrivacyMode(e.target.checked)} className="rounded text-blue-600" />
+                                                        <label htmlFor="privacy" className="text-sm flex items-center cursor-pointer"><Icons.Shield size={14} className="mr-1" /> 隱私遮罩模式</label>
+                                                    </div>
+                                                    <button onClick={() => handleParseCSV()} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center transition">解析 CSV <Icons.ArrowRight size={16} className="ml-2" /></button>
+                                                </div>
+                                            </>
+                                        )}
+                                        {inputType === 'file' && (
+                                            <div className="w-full h-64 border-2 border-dashed border-blue-200 rounded-lg bg-blue-50 flex flex-col items-center justify-center cursor-pointer hover:bg-blue-100 transition" onClick={() => fileInputRef.current?.click()}>
+                                                <input type="file" ref={fileInputRef} className="hidden" accept=".csv, .pdf, .png, .jpg, .jpeg, .xlsx" onChange={handleFileUpload} />
+                                                <Icons.Upload size={48} className="text-blue-400 mb-2" />
+                                                <p className="font-bold text-blue-800">點擊上傳或拖曳檔案至此</p>
+                                                <p className="text-xs text-blue-600 mt-1">支援 .csv, .pdf, .png, .jpg</p>
+                                                <p className="text-[10px] text-blue-400 mt-2">(Excel .xlsx 請另存 CSV 或截圖上傳)</p>
+                                            </div>
+                                        )}
+                                        <div className="mt-4 pt-4 border-t">
+                                            <p className="text-sm text-gray-500 w-full mb-2">或使用 Demo 資料快速體驗：</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {Object.keys(DEMO_DATASETS).map(key => (
+                                                    <button key={key} onClick={() => { setInputType('text'); handleDemoLoad(key); }} className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded text-xs text-gray-700 transition">{DEMO_DATASETS[key].name}</button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 dashed-border relative">
+                                        {uploadedFile && (
+                                            <button onClick={() => { setUploadedFile(null); setParsedData(null); setRawText(''); }} className="absolute top-4 right-4 text-gray-400 hover:text-red-500"><Icons.X size={20} /></button>
+                                        )}
+                                        <h3 className="font-bold text-slate-700 mb-3 flex items-center">資料預覽 {uploadedFile && <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">{uploadedFile.name}</span>}</h3>
+                                        {parsedData ? (
+                                            <div className="overflow-auto h-64 bg-white border rounded text-sm">
+                                                <table className="min-w-full divide-y divide-gray-200">
+                                                    <thead className="bg-gray-50 sticky top-0"><tr>{parsedData.headers.map((h, i) => (<th key={i} className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>))}</tr></thead>
+                                                    <tbody className="divide-y divide-gray-200">{parsedData.rows.slice(0, 10).map((row, i) => (<tr key={i}>{parsedData.headers.map((h, j) => (<td key={j} className="px-3 py-2 whitespace-nowrap text-gray-600">{row[h]}</td>))}</tr>))}</tbody>
+                                                </table>
+                                                <div className="p-2 text-center text-xs text-gray-500 bg-gray-50 border-t">已成功解析 CSV，共 {parsedData.rows.length} 筆資料</div>
+                                            </div>
+                                        ) : uploadedFile?.type === 'image' ? (
+                                            <div className="h-64 flex flex-col items-center justify-center bg-white border rounded-lg p-2"><img src={uploadedFile.previewUrl} alt="Preview" className="max-h-full max-w-full object-contain" /><p className="text-xs text-gray-500 mt-2 flex items-center"><Icons.ImageIcon size={12} className="mr-1"/> 圖片已準備好進行視覺分析</p></div>
+                                        ) : uploadedFile?.type === 'pdf' ? (
+                                            <div className="h-64 flex flex-col items-center justify-center bg-white border rounded-lg"><div className="w-20 h-20 bg-red-50 rounded-lg flex items-center justify-center text-red-500 mb-4"><Icons.FileType size={40} /></div><p className="font-bold text-slate-700">{uploadedFile.name}</p><p className="text-xs text-slate-500 mt-1">PDF 文件已就緒</p></div>
+                                        ) : (
+                                            <div className="h-64 flex flex-col items-center justify-center text-gray-400 border-2 border-dashed rounded-lg bg-white">
+                                                <Icons.FileText size={48} className="mb-2 opacity-20" />
+                                                <p>等待資料載入...</p>
+                                                {mode === 'teach' && (<div className="mt-4 max-w-xs text-xs text-center text-blue-500 bg-blue-50 p-2 rounded"><strong>AI 分析提示：</strong> 若是圖片或 PDF，我們不需在前端解析表格，而是直接傳送給 AI 的「眼睛」去看。</div>)}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
+                            <div className="mt-8 max-w-2xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="text-center space-y-2"><h2 className="text-2xl font-bold text-slate-800">步驟 2：設定分析目標</h2><p className="text-slate-500">告訴 AI 你的部門與關注焦點，分析才會精準。</p></div>
+                                <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 space-y-6">
+                                    {/* New: Report Topic Input */}
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">分析主題 (Report Topic)</label>
+                                        <input 
+                                            type="text" 
+                                            value={reportTopic} 
+                                            onChange={(e) => setReportTopic(e.target.value)}
+                                            placeholder="例如：2025 Q1 營收檢討、員工滿意度調查..."
+                                            className="w-full p-2 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-blue-500"
+                                        />
+                                        <p className="text-xs text-slate-400 mt-1">此主題將顯示於報告標題、Email 主旨與 AI 認知中。</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700 mb-1">所屬部門</label>
+                                            <select value={department} onChange={(e) => setDepartment(e.target.value)} className="w-full p-2 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                                                {['財務部', '行政部', '人資部', '客務部', '櫃檯客服', '行銷部', '業務部', '餐飲部', '主管'].map(d => (<option key={d} value={d}>{d}</option>))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-slate-700 mb-1">報告語氣</label>
+                                            <select value={tone} onChange={(e) => setTone(e.target.value)} className="w-full p-2 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                                                {['專業客觀', '精簡扼要', '對主管簡報', '教學引導'].map(t => (<option key={t} value={t}>{t}</option>))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-2">關注 KPI (可複選)</label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {KPI_OPTIONS.map(kpi => (
+                                                <button key={kpi} onClick={() => { setSelectedKpis(prev => prev.includes(kpi) ? prev.filter(k => k !== kpi) : [...prev, kpi]) }} className={`px-3 py-1 rounded-full text-sm border transition ${selectedKpis.includes(kpi) ? 'bg-blue-100 border-blue-500 text-blue-700 font-medium' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>{kpi}</button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="pt-4 border-t flex justify-between">
+                                        <button onClick={() => setStep(1)} className="text-slate-500 hover:text-slate-800">上一步</button>
+                                        <button onClick={() => setStep(3)} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center shadow-lg shadow-blue-200">下一步：連接 AI <Icons.ArrowRight size={16} className="ml-2" /></button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 3 && (
+                            <div className="mt-8 max-w-xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="text-center space-y-2"><h2 className="text-2xl font-bold text-slate-800">步驟 3：啟動 Gemini 引擎</h2><p className="text-slate-500">輸入 API Key，一鍵生成四份報表。</p></div>
+                                <div className="bg-white p-8 rounded-xl shadow-lg border-2 border-blue-100 space-y-6 relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500"></div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-slate-700 mb-1">Gemini API Key</label>
+                                        <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="請輸入 AI Studio Key (sk-...)" className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-purple-500 outline-none" />
+                                        <p className="text-xs text-slate-400 mt-2">* 本課堂使用純前端模式，Key 僅暫存於您的記憶體中，重新整理即消失。</p>
+                                    </div>
+                                    {error && (<div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm flex items-center"><Icons.AlertTriangle size={16} className="mr-2" />{error}</div>)}
+                                    <button onClick={generateInsights} disabled={isAnalyzing} className={`w-full py-4 rounded-xl text-white font-bold text-lg flex items-center justify-center transition-all ${isAnalyzing ? 'bg-slate-400 cursor-not-allowed' : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-xl'}`}>
+                                        {isAnalyzing ? <><Icons.RefreshCw className="animate-spin mr-2" /> AI 正在{uploadedFile?.type === 'image' || uploadedFile?.type === 'pdf' ? '檢視文件/圖片' : '閱讀數據'}並撰寫報告...</> : <><Icons.Play className="mr-2 fill-current" /> 開始生成洞察報告</>}
+                                    </button>
+                                    {mode === 'teach' && (<div className="bg-gray-50 p-3 rounded text-xs text-gray-500 border"><strong>講師提示：</strong> {uploadedFile?.type === 'image' || uploadedFile?.type === 'pdf' ? "檢測到非結構化檔案 (PDF/Image)。Gemini 將啟用 Multimodal 模式，直接閱讀文件內容。" : "檢測到結構化資料 (CSV)。Gemini 將接收我們計算好的 JSON 摘要 (RAG 模式)。"}</div>)}
+                                </div>
+                                <button onClick={() => setStep(2)} className="w-full text-center text-slate-400 text-sm hover:text-slate-600">返回設定</button>
+                            </div>
+                        )}
+
+                        {step === 4 && result && (
+                            <div className="mt-8 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+                                <div className="flex justify-between items-end no-print">
+                                    <div><h2 className="text-2xl font-bold text-slate-800">分析完成：{department} - {reportTopic}</h2><p className="text-slate-500">由 Gemini 2.5 Flash 生成 • {new Date().toLocaleDateString()}</p></div>
+                                    <div className="flex space-x-2">
+                                        <button onClick={() => setStep(1)} className="px-4 py-2 border rounded-lg bg-white hover:bg-gray-50 text-sm">重新開始</button>
+                                        <button onClick={handleExportWord} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm flex items-center"><Icons.Download size={16} className="mr-2" /> 匯出 Word</button>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border-t-4 border-yellow-500 col-span-1 lg:col-span-3">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h3 className="text-lg font-bold flex items-center text-slate-800"><Icons.BarChart className="mr-2 text-yellow-500" /> 視覺化分析 (Data Visualization)</h3>
+                                            {parsedData && !result?.visualizations && (
+                                                <div className="flex gap-2 text-sm">
+                                                    <select value={chartConfig.x} onChange={(e) => setChartConfig(prev => ({...prev, x: e.target.value}))} className="border rounded p-1" title="X軸 (類別/時間)">{parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}</select>
+                                                    <select value={chartConfig.y} onChange={(e) => setChartConfig(prev => ({...prev, y: e.target.value}))} className="border rounded p-1" title="Y軸 (數值)">{parsedData.headers.map(h => <option key={h} value={h}>{h}</option>)}</select>
+                                                    <div className="flex border rounded overflow-hidden">
+                                                        <button onClick={() => setChartConfig(prev => ({...prev, type: 'bar'}))} className={`px-2 py-1 ${chartConfig.type === 'bar' ? 'bg-yellow-500 text-white' : 'bg-white hover:bg-gray-50'}`} title="長條圖"><Icons.BarChart3 size={16} /></button>
+                                                        <button onClick={() => setChartConfig(prev => ({...prev, type: 'line'}))} className={`px-2 py-1 ${chartConfig.type === 'line' ? 'bg-yellow-500 text-white' : 'bg-white hover:bg-gray-50'}`} title="折線圖"><Icons.TrendingUp size={16} /></button>
+                                                        <button onClick={() => setChartConfig(prev => ({...prev, type: 'pie'}))} className={`px-2 py-1 ${chartConfig.type === 'pie' ? 'bg-yellow-500 text-white' : 'bg-white hover:bg-gray-50'}`} title="圓餅圖"><Icons.PieChart size={16} /></button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        {result?.visualizations && result.visualizations.length > 0 && (
+                                            <div className="flex space-x-2 mb-4 border-b">
+                                                {result.visualizations.map((viz, idx) => (
+                                                    <button key={idx} onClick={() => setSelectedChartIndex(idx)} className={`px-4 py-2 text-sm font-medium border-b-2 transition ${selectedChartIndex === idx ? 'border-yellow-500 text-yellow-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>{viz.title}</button>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {(() => {
+                                            if (result?.visualizations && result.visualizations.length > 0) {
+                                                const viz = result.visualizations[selectedChartIndex] || result.visualizations[0];
+                                                return <ChartGenerator data={viz.data} xKey="label" yKey="value" type={viz.type || 'bar'} title={viz.title} description={viz.description} isAiExtracted={true} />;
+                                            } else if (parsedData) {
+                                                return <ChartGenerator data={parsedData.rows} xKey={chartConfig.x} yKey={chartConfig.y} type={chartConfig.type} title={`${chartConfig.y} 分析圖表`} />;
+                                            } else {
+                                                return <div className="text-center text-slate-400 py-8 bg-slate-50 rounded-lg"><Icons.ImageIcon className="mx-auto mb-2 opacity-50" size={32} /><p>尚無可視化數據。請上傳 CSV 或讓 AI 從文件中提取數據。</p></div>;
+                                            }
+                                        })()}
+                                    </div>
+
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border-t-4 border-blue-500 col-span-1 lg:col-span-3">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <h3 className="text-lg font-bold flex items-center text-slate-800"><Icons.FileText className="mr-2 text-blue-500" /> 主管摘要 (Executive Summary)</h3>
+                                            <button className="text-gray-400 hover:text-blue-600 no-print"><Icons.Copy size={16}/></button>
+                                        </div>
+                                        <h4 className="text-xl font-medium text-slate-900 mb-4">{result.executive_summary.headline}</h4>
+                                        <div className="grid md:grid-cols-2 gap-6">
+                                            <ul className="space-y-2">{result.executive_summary.key_points.map((point, i) => (<li key={i} className="flex items-start"><span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded mr-2 mt-1">{i+1}</span><span className="text-slate-700">{point.replace(/\*\*/g, '')}</span></li>))}</ul>
+                                            <div className="bg-blue-50 p-4 rounded-lg flex flex-col justify-center space-y-2"><span className="text-xs font-bold text-blue-400 uppercase tracking-wider">關鍵數字</span><div className="flex flex-wrap gap-4">{result.executive_summary.numbers_to_quote.map((num, i) => (<span key={i} className="text-2xl font-bold text-blue-900">{num}</span>))}</div></div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border-t-4 border-red-500 col-span-1 lg:col-span-1">
+                                        <div className="flex justify-between items-center mb-4"><h3 className="text-lg font-bold flex items-center text-slate-800"><Icons.AlertTriangle className="mr-2 text-red-500" /> 異常與風險偵測</h3><button onClick={handleDraftEmail} className="no-print text-xs bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded flex items-center transition" title="一鍵生成交辦信件"><Icons.Mail size={12} className="mr-1" /> 寫信交辦</button></div>
+                                        <div className="space-y-4">{result.anomalies.map((item, i) => (<div key={i} className="p-3 bg-red-50 rounded-lg border border-red-100"><div className="flex justify-between items-start mb-1"><span className="font-bold text-red-800 text-sm">{item.issue}</span><span className={`text-xs px-2 py-0.5 rounded-full font-bold ${item.risk_level === 'High' ? 'bg-red-600 text-white' : 'bg-orange-200 text-orange-800'}`}>{item.risk_level}</span></div><p className="text-xs text-red-700 mb-2">{item.evidence}</p><div className="text-xs bg-white p-2 rounded text-slate-600"><span className="font-bold">建議：</span>{item.suggested_action}</div></div>))}</div>
+                                    </div>
+
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border-t-4 border-green-500 col-span-1 lg:col-span-1">
+                                        <h3 className="text-lg font-bold flex items-center text-slate-800 mb-4"><Icons.TrendingUp className="mr-2 text-green-500" /> 趨勢與下週行動</h3>
+                                        <div className="mb-4"><h5 className="text-xs font-bold text-slate-400 uppercase mb-2">趨勢觀察</h5><ul className="space-y-2 text-sm text-slate-700">{result.trends_and_actions.trend_points.map((t, i) => (<li key={i} className="flex items-start"><span className="mr-2 text-green-500">•</span><span>{formatBold(t)}</span></li>))}</ul></div>
+                                        <div className="border-t pt-4"><h5 className="text-xs font-bold text-slate-400 uppercase mb-2">建議行動</h5><ul className="space-y-2 text-sm text-slate-700">{result.trends_and_actions.next_week_actions.map((act, i) => (<li key={i} className="flex items-start bg-green-50 p-2 rounded"><Icons.CheckCircle2 size={14} className="mr-2 mt-0.5 text-green-600 flex-shrink-0" /><span>{formatBold(act)}</span></li>))}</ul></div>
+                                    </div>
+
+                                    <div className="bg-white p-6 rounded-xl shadow-sm border-t-4 border-purple-500 col-span-1 lg:col-span-1">
+                                        <h3 className="text-lg font-bold flex items-center text-slate-800 mb-4"><Icons.Presentation className="mr-2 text-purple-500" /> 簡報講稿模式</h3>
+                                        <div className="bg-slate-50 p-4 rounded-lg h-full"><h4 className="font-bold text-purple-900 mb-3">{result.slide_script.title}</h4><ul className="space-y-3">{result.slide_script.bullets.map((b, i) => (<li key={i} className="flex items-start text-sm text-slate-700"><span className="mr-2 text-purple-400 text-lg leading-none">•</span><span>{formatBold(b)}</span></li>))}</ul><div className="mt-6 text-center"><button className="text-xs text-purple-600 hover:underline flex items-center justify-center w-full no-print"><Icons.Copy size={12} className="mr-1" /> 複製到 Gamma / PowerPoint</button></div></div>
+                                    </div>
+                                </div>
+
+                                {showEmailModal && (
+                                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 no-print p-4">
+                                        <div className="bg-white w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden animate-in zoom-in-95">
+                                            <div className="bg-slate-900 text-white p-4 flex justify-between items-center"><h3 className="font-bold flex items-center"><Icons.Mail className="mr-2" /> AI 自動生成信件草稿</h3><button onClick={() => setShowEmailModal(false)} className="hover:text-red-400"><Icons.X /></button></div>
+                                            <div className="p-6">
+                                                {isDraftingEmail ? (
+                                                    <div className="text-center py-12 text-slate-500"><Icons.RefreshCw className="animate-spin mx-auto mb-3" size={32} /><p>AI 正在根據異常數據撰寫信件...</p></div>
+                                                ) : (
+                                                    <>
+                                                        <textarea className="w-full h-64 p-4 border rounded-lg font-mono text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none resize-none" value={emailDraft} onChange={(e) => setEmailDraft(e.target.value)} />
+                                                        <div className="mt-4 flex justify-end gap-2">
+                                                            <button onClick={() => { navigator.clipboard.writeText(emailDraft); alert("已複製到剪貼簿"); }} className="px-4 py-2 border rounded hover:bg-gray-50 flex items-center"><Icons.Copy size={16} className="mr-2" /> 複製內容</button>
+                                                            <button onClick={() => window.open(`mailto:?subject=關於本週營運異常事項回報&body=${encodeURIComponent(emailDraft)}`)} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center"><Icons.Send size={16} className="mr-2" /> 開啟郵件軟體</button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="fixed bottom-6 right-6 z-50 no-print">
+                                    {!isChatOpen && (<button onClick={() => setIsChatOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition hover:scale-110"><Icons.MessageSquare size={28} /></button>)}
+                                    {isChatOpen && (
+                                        <div className="bg-white w-80 md:w-96 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in slide-in-from-bottom-5 fade-in duration-300" style={{ maxHeight: '600px', height: '500px' }}>
+                                            <div className="bg-slate-900 text-white p-4 flex justify-between items-center shrink-0">
+                                                <div className="flex items-center"><img src="https://i.postimg.cc/Gh8Zt7SX/S-56844323.jpg" className="w-8 h-8 rounded-full mr-3 border border-white shadow-sm object-cover" alt="AI" /><h3 className="font-bold text-sm">AI數據洞察顧問</h3></div>
+                                                <button onClick={() => setIsChatOpen(false)} className="hover:text-slate-300"><Icons.Minimize2 size={18} /></button>
+                                            </div>
+                                            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                                                {chatMessages.map((msg, i) => (<ChatMessageItem key={i} msg={msg} />))}
+                                                <div ref={chatEndRef} />
+                                            </div>
+                                            <div className="p-3 bg-white border-t border-slate-100 shrink-0">
+                                                <div className="relative">
+                                                    <input type="text" value={userQuestion} onChange={(e) => setUserQuestion(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleAskQuestion()} placeholder="請輸入問題..." className="w-full pl-4 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none text-sm" disabled={isAsking} />
+                                                    <button onClick={handleAskQuestion} disabled={isAsking} className="absolute right-2 top-2 p-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50">{isAsking ? <Icons.RefreshCw size={16} className="animate-spin" /> : <Icons.Send size={16} />}</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                    <footer className="text-center py-6 text-slate-400 text-xs no-print border-t mt-auto">Copyright © 2026 TONY STUDIO 霓光工作室. All Rights Reserved.</footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DataAnalysisModule />);
+    </script>
+</body>
+</html>
